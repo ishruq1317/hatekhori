@@ -195,8 +195,14 @@ const en = {
     pipeline: [
       { t: "Camera", d: "Frames stay in your browser." },
       { t: "Hand tracking", d: "MediaPipe finds 21 hand points (on-device)." },
-      { t: "Normalise", d: "Mirror to one hand, centre on the wrist, scale by palm size." },
-      { t: "Features", d: "63 coordinates + 15 joint angles + 10 fingertip distances." },
+      {
+        t: "Palm frame",
+        d: "Centre on the wrist and view the hand from its own palm — so tilt and distance stop mattering.",
+      },
+      {
+        t: "Features",
+        d: "178 cues: joint angles, finger directions, thumb-to-finger contact, palm orientation.",
+      },
       { t: "Recogniser", d: "Our neural network, trained on Kaggle, picks the sign." },
       { t: "Coach", d: "Joint angles vs. the sign’s template → which finger to fix." },
     ],
@@ -426,8 +432,11 @@ const bn: Strings = {
     pipeline: [
       { t: "ক্যামেরা", d: "ছবি আপনার ব্রাউজারেই থাকে।" },
       { t: "হাত শনাক্তকরণ", d: "MediaPipe হাতের ২১টি বিন্দু খুঁজে বের করে (ডিভাইসেই)।" },
-      { t: "স্বাভাবিকীকরণ", d: "এক হাতে রূপান্তর, কবজিকে কেন্দ্র, তালুর মাপে স্কেল।" },
-      { t: "বৈশিষ্ট্য", d: "৬৩টি স্থানাঙ্ক + ১৫টি সন্ধিকোণ + ১০টি আঙুলের ডগার দূরত্ব।" },
+      {
+        t: "তালুর ফ্রেম",
+        d: "কবজিকে কেন্দ্র করে হাতকে তার নিজের তালুর দিক থেকে দেখা — তাই হাত হেলানো বা দূরত্বে কিছু যায় আসে না।",
+      },
+      { t: "বৈশিষ্ট্য", d: "১৭৮টি সংকেত: সন্ধিকোণ, আঙুলের দিক, বুড়ো আঙুলের স্পর্শ, তালুর অভিমুখ।" },
       { t: "শনাক্তকারী", d: "Kaggle-এ প্রশিক্ষিত আমাদের নিউরাল নেটওয়ার্ক ইশারাটি বাছে।" },
       { t: "কোচ", d: "সন্ধিকোণ বনাম ইশারার নমুনা → কোন আঙুল ঠিক করতে হবে।" },
     ],

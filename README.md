@@ -64,8 +64,8 @@ Hatekhori is a **learning tool for fingerspelling, not a sign-language translato
 flowchart LR
   subgraph Browser["Your browser — nothing is uploaded"]
     C[Camera frame] --> M["MediaPipe Hand Landmarker<br/>(WASM, self-hosted)"]
-    M -->|21 landmarks| N["Canonicalise<br/>aspect · mirror · wrist origin · palm scale"]
-    N --> F["88 features<br/>63 coords + 15 angles + 10 tip distances"]
+    M -->|21 landmarks| N["Palm frame<br/>aspect · confident-only mirroring · rotation-invariant"]
+    N --> F["178 features<br/>palm-frame shape + orientation + angles + contact cues"]
     F --> R["BdSL recogniser<br/>(our MLP, ~60k params)"]
     R --> S["Smoothing + hold-to-confirm"]
     N --> K["Coach: joint angles vs. sign template"]
@@ -83,17 +83,23 @@ flowchart LR
 
 | Model                     | Test signers              | Accuracy                      | Macro-F1 | Top-3     | Calibration error | Baseline (logistic regression) |
 | ------------------------- | ------------------------- | ----------------------------- | -------- | --------- | ----------------- | ------------------------------ |
-| Letter signs (37 classes) | 7 groups · 37,062 samples | **82.9%** (folds 76.1%–88.9%) | 82.8%    | **97.1%** | 0.038             | 77.5%                          |
-| Digit signs (10 classes)  | 7 groups · 10,007 samples | **99.6%**                     | 99.6%    | 100.0%    | 0.045             | 99.5%                          |
+| Letter signs (37 classes) | 7 groups · 37,062 samples | **85.3%** (folds 79.5%–90.7%) | 85.2%    | **97.4%** | 0.031             | 80.5%                          |
+| Digit signs (10 classes)  | 7 groups · 10,007 samples | **99.7%**                     | 99.7%    | 100.0%    | 0.045             | 99.3%                          |
+
+**v2 vs v1.** A data audit found that v1 trusted MediaPipe's left/right guess and mirrored 404 correct right
+hands. v2 mirrors only confident "Left" guesses, describes each hand in its own palm frame (tilt-proof), and
+adds thumb-contact and finger-curl features. Letter accuracy rose from 82.9 % to **85.3%**, and every
+held-out signer improved (weakest 76.1 % → 79.5%). Full ablation and audit: [`ml/README.md`](ml/README.md#ablation-how-v2-was-chosen).
 
 - Hand landmarks were found in **47,069 of 47,212** images (99.7 %).
 - _Groups:_ signers who share the same age and gender label in the dataset folders are held out **together**.
   That is stricter, never easier.
 - The original paper reports 97.8 % F1 on a **random** split, where the same people appear in training and
-  test data. Our numbers are what a new person should expect. Letter signs that share similar handshapes
-  (ঞ/চ, শ/ত, উ/ঢ) account for most errors. The coach's top-3 accuracy (97 %) is why its hints stay useful.
-- Model size: ~60k parameters, ~240 KB per model; inference < 1 ms in the browser.
-- Training ran on Kaggle (free tier) with MediaPipe 1.2.3, PyTorch 2.11.0+cpu, Python 3.13.18.
+  test data. Our numbers are what a new person should expect. The remaining errors come from signing
+  variants (e.g. one signer makes থ/ঢ/ং with a horizontal hand) and sign pairs that differ only by orientation
+  (ড/ঝ) or a subtle thumb contact (ঞ/চ). Top-3 accuracy (97.4%) keeps the coach's hints useful.
+- Model size: ~80k parameters, ~330 KB per model; inference < 1 ms in the browser.
+- Training ran on Kaggle (free tier, CPU) with MediaPipe 1.2.3, PyTorch 2.11.0+cpu, Python 3.13.18.
 
 Details, reproduction steps and design choices: [`ml/README.md`](ml/README.md). Label mapping verification: [`ml/LABELS.md`](ml/LABELS.md).
 
