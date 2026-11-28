@@ -1,5 +1,5 @@
 {
-  "id": "hasinishruq/hatekhori-bdsl47-train",
+  "id": "YOUR_KAGGLE_USERNAME/hatekhori-bdsl47-train",
   "title": "Hatekhori BdSL47 Train",
   "code_file": "train.py",
   "language": "python",
@@ -12,5 +12,6 @@
     "mdshahariarhossain/ku-bdsl-eee385l-dataset"
   ],
   "competition_sources": [],
-  "kernel_sources": []
+  "kernel_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
 }
