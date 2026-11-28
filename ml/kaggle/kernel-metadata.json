@@ -1,0 +1,16 @@
+{
+  "id": "hasinishruq/hatekhori-bdsl47-train",
+  "title": "Hatekhori BdSL47 Train",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "sada335/bdsl-47-dataset",
+    "mdshahariarhossain/ku-bdsl-eee385l-dataset"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}
