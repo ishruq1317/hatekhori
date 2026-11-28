@@ -51,3 +51,22 @@ Record at 1080p with the browser at 100 % zoom. Turn on captions (YouTube auto-c
 | 3:50–4:30 | _How it works_: metrics, per-signer chart, limitations                      | "We measured accuracy on people the model has never seen, using leave-one-signer-out evaluation, and we show the weak spots openly."                                                                                                                                                          |
 | 4:30–4:50 | Toggle বাংলা + dark theme; show _Use demo hands_                              | "Bangla and English, light and dark, and demo hands for anyone without a camera."                                                                                                                                                                                                             |
 | 4:50–5:10 | Closing card: limitations + planned                                         | "What's not built yet: word signs, moving and two-handed signs, and sentence translation. Hatekhori is a fingerspelling tutor, not a translator — and it's free, private and works offline."                                                                                                  |
+
+---
+
+## Security & rulebook compliance audit (28 Nov 2026)
+
+| Check                                       | Result | How it was verified                                                                                                                                                            |
+| ------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No secrets in the repository or its history | ✅     | Every commit scanned for HF / Kaggle / GitHub / Vercel / private-key patterns (`git grep` over `git rev-list --all`); pre-commit hook; `gitleaks` in CI; built `dist/` scanned |
+| No secrets in the deployed app              | ✅     | The app has no server and no environment variables; `dist/` secret scan clean                                                                                                  |
+| Repo public, live URL public                | ✅     | `github.com/ishruq1317/hatekhori` public; `hatekhori-q4g6.vercel.app` returns 200 for `/`, deep links, models and WASM                                                         |
+| No broken links in the docs                 | ✅     | Every external link in README, notices, model card and this file returned HTTP 200                                                                                             |
+| Exactly one theme                           | ✅     | Theme 01 only (Accessibility & Digital Inclusion + Education & Skill Development — rulebook §04 allows several categories within one theme)                                    |
+| Honest feature claims                       | ✅     | README "Working vs. planned"; in-app _Limitations_; unsupported letters flagged in the UI; metrics shown are leave-one-signer-out                                              |
+| Third-party licences honoured               | ✅     | `THIRD_PARTY_NOTICES.md`; BdSL47 and KU-BdSL CC BY 4.0 attributed; model weights released CC BY 4.0                                                                            |
+| AI tools disclosed                          | ✅     | README "AI tools used" and field 9 above                                                                                                                                       |
+| Automated quality gates                     | ✅     | CI: lint, typecheck, 24 unit tests (incl. Python↔TS parity), build, bundle scan, 27 E2E tests with axe WCAG 2.1 AA on desktop + mobile                                         |
+| Accessible demo                             | ✅     | No login; demo hands for devices without a camera; keyboard-only paths                                                                                                         |
+
+Things only you can do: register by **5 Dec 11:59 PM**, record the demo video, and submit the form between **7–10 Dec**.
