@@ -81,7 +81,19 @@ flowchart LR
 
 ### ML results (leave-one-signer-out — every test person is unseen)
 
-<!-- METRICS -->
+| Model                     | Test signers              | Accuracy                      | Macro-F1 | Top-3     | Calibration error | Baseline (logistic regression) |
+| ------------------------- | ------------------------- | ----------------------------- | -------- | --------- | ----------------- | ------------------------------ |
+| Letter signs (37 classes) | 7 groups · 37,062 samples | **82.9%** (folds 76.1%–88.9%) | 82.8%    | **97.1%** | 0.038             | 77.5%                          |
+| Digit signs (10 classes)  | 7 groups · 10,007 samples | **99.6%**                     | 99.6%    | 100.0%    | 0.045             | 99.5%                          |
+
+- Hand landmarks were found in **47,069 of 47,212** images (99.7 %).
+- _Groups:_ signers who share the same age and gender label in the dataset folders are held out **together**.
+  That is stricter, never easier.
+- The original paper reports 97.8 % F1 on a **random** split, where the same people appear in training and
+  test data. Our numbers are what a new person should expect. Letter signs that share similar handshapes
+  (ঞ/চ, শ/ত, উ/ঢ) account for most errors. The coach's top-3 accuracy (97 %) is why its hints stay useful.
+- Model size: ~60k parameters, ~240 KB per model; inference < 1 ms in the browser.
+- Training ran on Kaggle (free tier) with MediaPipe 1.2.3, PyTorch 2.11.0+cpu, Python 3.13.18.
 
 Details, reproduction steps and design choices: [`ml/README.md`](ml/README.md). Label mapping verification: [`ml/LABELS.md`](ml/LABELS.md).
 
