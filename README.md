@@ -4,7 +4,7 @@
 
 **Learn Bangla Sign Language with your hands — coached live by on-device AI.**
 
-[Live app](https://hatekhori.vercel.app) · [Model card](https://huggingface.co/ishruq/hatekhori-bdsl47) · [How it works](https://hatekhori.vercel.app/how-it-works)
+[Live app](https://hatekhori-q4g6.vercel.app) · [Model card](https://huggingface.co/ishruq/hatekhori-bdsl47) · [How it works](https://hatekhori-q4g6.vercel.app/how-it-works)
 
 No sign-up, no login — open the link and start. Camera video never leaves your device.
 

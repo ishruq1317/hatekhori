@@ -64,3 +64,12 @@ test("skip link moves focus to main content", async ({ page, isMobile }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
 });
+
+test("camera flow loads the on-device hand tracker (Chromium fake camera)", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/learn/sign00?start=1");
+  // "Processed on this device only" appears once the camera AND MediaPipe (WASM + model) are ready.
+  await expect(page.getByText("Processed on this device only").first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(errors.filter((e) => !/WebGL|GPU|gpu/.test(e))).toEqual([]); // GPU delegate falls back to CPU headless
+});
