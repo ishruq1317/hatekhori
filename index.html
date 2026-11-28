@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Hatekhori · হাতেখড়ি — Learn Bangla Sign Language with AI coaching</title>
+    <meta
+      name="description"
+      content="Learn the Bangla Sign Language (BdSL) fingerspelling alphabet and digits with live, finger-by-finger coaching from on-device AI. Private: your camera never leaves your browser."
+    />
+    <meta name="theme-color" content="#0e1714" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8f3e7" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:title" content="Hatekhori · হাতেখড়ি" />
+    <meta property="og:description" content="Learn Bangla Sign Language with your hands — coached live by on-device AI." />
+    <meta property="og:type" content="website" />
+    <script>
+      // Apply theme + language before first paint (no flash).
+      (() => {
+        const d = document.documentElement;
+        try {
+          const t = localStorage.getItem("hk:theme");
+          const l = localStorage.getItem("hk:lang");
+          d.dataset.theme = t ? JSON.parse(t) : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          if (l) d.lang = JSON.parse(l);
+        } catch {
+          d.dataset.theme = "dark";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>Hatekhori needs JavaScript to run the on-device hand tracker.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

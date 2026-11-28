@@ -1,0 +1,11 @@
+{
+  "name": "Hatekhori · হাতেখড়ি",
+  "short_name": "হাতেখড়ি",
+  "description": "Learn Bangla Sign Language fingerspelling with live, on-device AI coaching.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e1714",
+  "theme_color": "#0e1714",
+  "lang": "bn",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
