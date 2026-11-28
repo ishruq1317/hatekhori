@@ -6,7 +6,7 @@ import { usePageTitle } from "../components/Layout";
 import { useTemplates } from "../components/SignBits";
 import { type TokenNote, textToSigns } from "../lib/bangla";
 
-const EXAMPLES = ["হাতেখড়ি", "মা", "বাবা", "আমার নাম রফিক", "ঢাকা ১২০৫"];
+const EXAMPLES = ["মা", "বাবা", "ভালোবাসি", "ঢাকা ১২০৫", "হাতেখড়ি"];
 const SPEEDS = { slow: 1800, normal: 1100, fast: 650 } as const;
 const NOTE_MARK: Record<TokenNote, string> = { vowel: "◌", conjunct: "্", unsupported: "✕", shared: "≈" };
 
@@ -15,7 +15,7 @@ export function TypePage() {
   usePageTitle(t.type.title);
   const templates = useTemplates();
   const inputId = useId();
-  const [text, setText] = useState("হাতেখড়ি");
+  const [text, setText] = useState("ভালোবাসি");
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<keyof typeof SPEEDS>("normal");
   const tokens = useMemo(() => textToSigns(text), [text]);

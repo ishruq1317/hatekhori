@@ -56,13 +56,12 @@ export function LearnPage() {
                       <Link
                         to={`/learn/${s.id}`}
                         className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface-2 p-3 transition-colors hover:border-accent"
-                        aria-label={`${s.glyphs.join(", ")} (${s.roman})`}
                       >
                         <span lang="bn" className="font-display text-4xl leading-tight">
                           {s.glyphs[0]}
                         </span>
                         <span className="text-xs text-ink-2">
-                          {s.glyphs.length > 1 ? s.glyphs.slice(1).join(" ") : s.roman}
+                          {s.glyphs.length > 1 ? `${s.glyphs.slice(1).join(" ")} · ${s.roman}` : s.roman}
                         </span>
                         <MasteryChip card={cards[s.id]} />
                       </Link>

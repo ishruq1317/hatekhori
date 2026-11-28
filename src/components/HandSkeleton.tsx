@@ -40,8 +40,9 @@ export function HandSkeleton({
       viewBox={vb}
       width={size}
       height={size}
-      role="img"
-      aria-label={label}
+      role={label ? "img" : undefined}
+      aria-label={label || undefined}
+      aria-hidden={label ? undefined : true}
       className={`${animate ? "chalk-draw" : ""} ${className ?? ""}`}
     >
       {/* palm outline */}
