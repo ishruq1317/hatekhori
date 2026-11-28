@@ -63,17 +63,24 @@ export function softmax(z: Float32Array): Float32Array {
 
 const cache = new Map<string, Promise<Mlp>>();
 
+import { MODEL_VERSION } from "../config";
+import { FEATURE_DIM } from "./features";
+
 /** Loads `/models/<name>.json` + `/models/<name>.bin` once per session. */
 export function loadMlp(name: string): Promise<Mlp> {
   let p = cache.get(name);
   if (!p) {
     p = (async () => {
       const [metaRes, binRes] = await Promise.all([
-        fetch(`/models/${name}.json`),
-        fetch(`/models/${name}.bin`),
+        fetch(`/models/${name}.json?v=${MODEL_VERSION}`),
+        fetch(`/models/${name}.bin?v=${MODEL_VERSION}`),
       ]);
       if (!metaRes.ok || !binRes.ok) throw new Error(`Could not load model ${name}`);
-      return new Mlp(await metaRes.json(), new Float32Array(await binRes.arrayBuffer()));
+      const meta: MlpMeta = await metaRes.json();
+      // A stale cached model with a different feature layout would give silently wrong answers.
+      if (meta.inputDim !== FEATURE_DIM)
+        throw new Error(`${name}: expects ${meta.inputDim} features, app computes ${FEATURE_DIM}`);
+      return new Mlp(meta, new Float32Array(await binRes.arrayBuffer()));
     })();
     p.catch(() => cache.delete(name)); // allow retry after a network error
     cache.set(name, p);

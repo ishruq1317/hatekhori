@@ -1,5 +1,5 @@
 // Minimal offline support. Bump VERSION when model files change.
-const VERSION = "hk-v1";
+const VERSION = "hk-v2";
 const HEAVY = [
   "/models/hand_landmarker.task",
   "/mediapipe/wasm/vision_wasm_internal.js",

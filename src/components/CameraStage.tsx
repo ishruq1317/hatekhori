@@ -160,7 +160,7 @@ export function CameraStage({ onFrame, highlight = [], demoSigns, overlay, initi
             started = performance.now();
           }
           const s = seq[i];
-          const hand: HandFrame = { lm: s.lm, handed: s.handed, score: 1 };
+          const hand: HandFrame = { lm: s.lm, handed: s.handed, score: s.score };
           onFrameRef.current(hand, s.w, s.h);
           draw(canvasRef.current, s.lm, s.w, s.h, highlightRef.current);
           timer = window.setTimeout(step, 80);

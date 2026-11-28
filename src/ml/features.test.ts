@@ -12,6 +12,7 @@ interface Golden {
   w: number;
   h: number;
   handed: "Left" | "Right";
+  score: number;
   features: number[];
   logits: number[];
 }
@@ -33,7 +34,7 @@ describe("TypeScript ↔ Python parity", () => {
 
   it("feature vectors match to 1e-4", () => {
     for (const c of cases) {
-      const f = features(c.lm, c.w, c.h, c.handed);
+      const f = features(c.lm, c.w, c.h, c.handed, c.score);
       expect(f.length).toBe(FEATURE_DIM);
       for (const [i, v] of c.features.entries()) expect(f[i]).toBeCloseTo(v, 4);
     }
@@ -43,7 +44,7 @@ describe("TypeScript ↔ Python parity", () => {
     for (const c of cases) {
       const m = models.get(c.model);
       if (!m) throw new Error(`missing model ${c.model}`);
-      const z = m.logits(features(c.lm, c.w, c.h, c.handed));
+      const z = m.logits(features(c.lm, c.w, c.h, c.handed, c.score));
       for (const [i, v] of c.logits.entries()) expect(z[i]).toBeCloseTo(v, 2);
       const argmax = (a: ArrayLike<number>) => Array.from(a).indexOf(Math.max(...Array.from(a)));
       expect(argmax(z)).toBe(argmax(c.logits));

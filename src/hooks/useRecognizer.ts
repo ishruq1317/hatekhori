@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ModelName } from "../data/signs";
-import { canonical, featuresFromCanonical, jointAngles } from "../ml/features";
+import { centred, featuresFromFrame, jointAngles, palmFrame } from "../ml/features";
 import type { HandFrame } from "../ml/handTracker";
 import { loadMlp, type Mlp } from "../ml/mlp";
 
@@ -28,8 +28,8 @@ export function useRecognizer(model: ModelName) {
   const classify = useCallback(
     (hand: HandFrame | null, w: number, h: number): Recognition | null => {
       if (!mlp || !hand) return null;
-      const c = canonical(hand.lm, w, h, hand.handed);
-      return { probs: mlp.probs(featuresFromCanonical(c)), angles: jointAngles(c) };
+      const frame = palmFrame(centred(hand.lm, w, h, hand.handed, hand.score));
+      return { probs: mlp.probs(featuresFromFrame(frame)), angles: jointAngles(frame.local) };
     },
     [mlp],
   );
