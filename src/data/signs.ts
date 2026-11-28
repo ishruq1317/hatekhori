@@ -16,8 +16,47 @@ export interface Sign {
   classIndex: number; // output index inside its model
 }
 
-// [glyphs, romanisation] for Sign 00..36 — VERIFY against ml/LABELS.md before release.
-const LETTER_GROUPS: [string[], string][] = [[["অ"], "o"]];
+// [glyphs, romanisation] for Sign 00..36, in BdSL47 order. How each one was verified: ml/LABELS.md.
+// Letters with no sign of their own in BdSL47 (য র ড় ঢ় য় ৎ ঃ) are deliberately absent.
+const LETTER_GROUPS: [string[], string][] = [
+  [["অ"], "ô"],
+  [["আ"], "a"],
+  [["ই", "ঈ"], "i / ī"],
+  [["উ", "ঊ"], "u / ū"],
+  [["ঋ"], "ri"],
+  [["এ"], "e"],
+  [["ঐ"], "oi"],
+  [["ও"], "o"],
+  [["ঔ"], "ou"],
+  [["ক"], "kô"],
+  [["খ"], "khô"],
+  [["গ"], "gô"],
+  [["ঘ"], "ghô"],
+  [["ঙ"], "ngô"],
+  [["চ"], "chô"],
+  [["ছ"], "chhô"],
+  [["জ"], "jô"],
+  [["ঝ"], "jhô"],
+  [["ঞ"], "nyô"],
+  [["ট"], "ṭô"],
+  [["ঠ"], "ṭhô"],
+  [["ড"], "ḍô"],
+  [["ঢ"], "ḍhô"],
+  [["ণ", "ন"], "nô"],
+  [["ত"], "tô"],
+  [["থ"], "thô"],
+  [["দ"], "dô"],
+  [["ধ"], "dhô"],
+  [["প"], "pô"],
+  [["ফ"], "phô"],
+  [["ব", "ভ"], "bô / bhô"],
+  [["ম"], "mô"],
+  [["ল"], "lô"],
+  [["শ", "ষ", "স"], "shô / sô"],
+  [["হ"], "hô"],
+  [["ং"], "anusvar"],
+  [["ঁ"], "chandrabindu"],
+];
 
 const DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
 

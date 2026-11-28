@@ -1,0 +1,1 @@
+{"name": "bdsl-digits", "inputDim": 88, "layers": [[256, 88], [128, 256], [10, 128]], "labels": ["sign37", "sign38", "sign39", "sign40", "sign41", "sign42", "sign43", "sign44", "sign45", "sign46"], "layout": "mean[in], std[in], then per layer W[out*in] row-major, b[out]; ReLU between layers"}

@@ -200,8 +200,9 @@ import torch.nn as nn  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score  # noqa: E402
 
-DEV = "cuda" if torch.cuda.is_available() else "cpu"
-log("torch device:", DEV, torch.cuda.get_device_name(0) if DEV == "cuda" else "")
+# Chosen in main() AFTER the extraction pool has forked: initialising CUDA before fork() corrupts
+# the GPU context in the parent (the first GPU run died with SIGFPE).
+DEV = "cpu"
 
 
 class MLP(nn.Module):
@@ -411,6 +412,9 @@ def main():
         path=np.array([os.path.relpath(it[0], "/kaggle/input") for it, _ in kept]),
     )
 
+    global DEV
+    DEV = "cuda" if torch.cuda.is_available() else "cpu"
+    log("torch device:", DEV, torch.cuda.get_device_name(0) if DEV == "cuda" else "")
     canon = [canonical(r[2], r[3], r[4], r[0]) for _, r in kept]
     metrics = {"extraction": {"bdsl47_total": total, "bdsl47_detected": len(kept),
                               "ku_total": ku_total, "ku_detected": len(ku_kept),
