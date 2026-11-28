@@ -35,7 +35,7 @@ describe("TypeScript ↔ Python parity", () => {
     for (const c of cases) {
       const f = features(c.lm, c.w, c.h, c.handed);
       expect(f.length).toBe(FEATURE_DIM);
-      c.features.forEach((v, i) => expect(f[i]).toBeCloseTo(v, 4));
+      for (const [i, v] of c.features.entries()) expect(f[i]).toBeCloseTo(v, 4);
     }
   });
 
@@ -44,7 +44,7 @@ describe("TypeScript ↔ Python parity", () => {
       const m = models.get(c.model);
       if (!m) throw new Error(`missing model ${c.model}`);
       const z = m.logits(features(c.lm, c.w, c.h, c.handed));
-      c.logits.forEach((v, i) => expect(z[i]).toBeCloseTo(v, 2));
+      for (const [i, v] of c.logits.entries()) expect(z[i]).toBeCloseTo(v, 2);
       const argmax = (a: ArrayLike<number>) => Array.from(a).indexOf(Math.max(...Array.from(a)));
       expect(argmax(z)).toBe(argmax(c.logits));
     }
