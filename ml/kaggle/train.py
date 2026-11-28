@@ -151,47 +151,98 @@ def extract(items, tag):
     return keep, len(items)
 
 
-# ---------------------------------------------------------------- 3. features (mirrored in TS)
+# ---------------------------------------------------------------- 3. features (mirrored in TS: src/ml/features.ts)
+# v2, chosen by ml/experiments/ablate.py (leave-one-signer-out):
+#  - mirror a hand only when MediaPipe is >= 90% sure it is a left hand (its guesses wobble on some poses;
+#    v1 trusted every guess and mirrored 404 correct right hands)
+#  - describe the hand in its own palm frame (rotation-invariant) and keep the palm orientation explicitly
+#  - contact/curl cues: bone directions, thumb-tip distance to every finger joint, fingertip-to-palm
+#  - 3-D rotation augmentation
 CHAINS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]]
 TIPS = [4, 8, 12, 16, 20]
 TIP_PAIRS = [(a, b) for i, a in enumerate(TIPS) for b in TIPS[i + 1 :]]
+BONES = [(a, b) for ch in CHAINS for a, b in zip(ch[:-1], ch[1:])]
+LEFT_CONFIDENCE = 0.9
 
 
-def canonical(lm63, w, h, handed):
-    """Raw normalised landmarks -> canonical (21,3): pixel aspect, right-hand frame, wrist origin, palm scale."""
+def effective_handed(handed, score):
+    return "Left" if handed == "Left" and score >= LEFT_CONFIDENCE else "Right"
+
+
+def centred(lm63, w, h, handed, score):
+    """Raw normalised landmarks -> (21,3) pixel-aspect hand in a right-hand frame, wrist at the origin."""
     p = np.asarray(lm63, dtype=np.float64).reshape(21, 3).copy()
     p[:, 0] *= w
     p[:, 1] *= h
     p[:, 2] *= w  # MediaPipe: z uses roughly the same scale as x
-    if handed == "Left":
+    if effective_handed(handed, score) == "Left":
         p[:, 0] = -p[:, 0]
-    p -= p[0]
-    scale = np.linalg.norm(p[9, :2])
-    return p / max(scale, 1e-6)
+    return p - p[0]
 
 
-def angles(c):
+def display_canonical(c):
+    """Camera-aligned hand scaled by palm length: used only for the drawings/templates in the app."""
+    return c / max(np.linalg.norm(c[9, :2]), 1e-6)
+
+
+def _norm(v):
+    return np.linalg.norm(v, axis=-1)
+
+
+def palm_frame(c):
+    """(n,21,3) centred hands -> local shape in the palm's own axes (palm size 1) and the axes R (n,3,3)."""
+    scale = (_norm(c[:, 5]) + _norm(c[:, 9]) + _norm(c[:, 17])) / 3
+    q = c / np.maximum(scale, 1e-6)[:, None, None]
+    y = q[:, 9] / np.maximum(_norm(q[:, 9]), 1e-9)[:, None]
+    x = q[:, 17] - q[:, 5]
+    x = x - (x * y).sum(1, keepdims=True) * y
+    x = x / np.maximum(_norm(x), 1e-9)[:, None]
+    z = np.cross(x, y)
+    R = np.stack([x, y, z], 1)
+    return np.einsum("nij,nkj->nki", R, q), R
+
+
+def angles_batch(c):
     out = []
     for ch in CHAINS:
         for j in range(1, 4):
-            a, b, d = c[ch[j - 1]], c[ch[j]], c[ch[j + 1]]
-            v1, v2 = a - b, d - b
-            cos = np.dot(v1, v2) / max(np.linalg.norm(v1) * np.linalg.norm(v2), 1e-9)
-            out.append(np.arccos(np.clip(cos, -1.0, 1.0)) / np.pi)
-    return np.array(out)
+            v1 = c[:, ch[j - 1]] - c[:, ch[j]]
+            v2 = c[:, ch[j + 1]] - c[:, ch[j]]
+            cos = (v1 * v2).sum(1) / np.maximum(_norm(v1) * _norm(v2), 1e-9)
+            out.append(np.arccos(np.clip(cos, -1, 1)) / np.pi)
+    return np.stack(out, 1)
 
 
-def features_from_canonical(c):
-    dists = [np.linalg.norm(c[a] - c[b]) for a, b in TIP_PAIRS]
-    return np.concatenate([c.reshape(-1), angles(c), np.array(dists)])
+def features_batch(c):
+    """(n,21,3) centred hands -> (n,178) features."""
+    local, R = palm_frame(c)
+    n = len(c)
+    bones = np.stack([local[:, b] - local[:, a] for a, b in BONES], 1)
+    bones = bones / np.maximum(_norm(bones), 1e-9)[:, :, None]
+    thumb = np.stack([_norm(local[:, 4] - local[:, k]) for k in range(5, 21)], 1)
+    pc = local[:, [0, 5, 9, 13, 17]].mean(1)
+    curl = np.stack([_norm(local[:, t] - pc) for t in TIPS], 1)
+    tips = np.stack([_norm(local[:, a] - local[:, b]) for a, b in TIP_PAIRS], 1)
+    return np.concatenate([local.reshape(n, -1), R.reshape(n, -1), angles_batch(local),
+                           bones.reshape(n, -1), thumb, curl, tips], 1)
 
 
-def augment_canonical(c, rng):
-    th = np.deg2rad(rng.uniform(-20, 20))
-    rot = np.array([[np.cos(th), -np.sin(th), 0], [np.sin(th), np.cos(th), 0], [0, 0, 1]])
-    c2 = c @ rot.T
-    c2[:, 2] *= rng.uniform(0.7, 1.3)  # z is the noisiest axis
-    return c2 + rng.normal(0, 0.02, c2.shape)
+def _rot(axis, deg):
+    t = np.deg2rad(deg)
+    co, si = np.cos(t), np.sin(t)
+    return np.array({"x": [[1, 0, 0], [0, co, -si], [0, si, co]],
+                     "y": [[co, 0, si], [0, 1, 0], [-si, 0, co]],
+                     "z": [[co, -si, 0], [si, co, 0], [0, 0, 1]]}[axis])
+
+
+def augment_batch(c, rng):
+    """Random 3-D rotation (+-20 deg about each axis) + landmark noise of 2% palm length."""
+    out = np.empty_like(c)
+    for i in range(len(c)):
+        R = _rot("z", rng.uniform(-20, 20)) @ _rot("x", rng.uniform(-20, 20)) @ _rot("y", rng.uniform(-20, 20))
+        out[i] = c[i] @ R.T
+    sigma = 0.02 * _norm(out[:, 9])[:, None, None]
+    return out + rng.normal(0, 1, out.shape) * sigma
 
 
 # ---------------------------------------------------------------- 4. models
@@ -218,15 +269,10 @@ class MLP(nn.Module):
         return self.net(x)
 
 
-def build_xy(canons, labels, rng, n_aug):
-    xs, ys = [], []
-    for c, y in zip(canons, labels):
-        xs.append(features_from_canonical(c))
-        ys.append(y)
-        for _ in range(n_aug):
-            xs.append(features_from_canonical(augment_canonical(c, rng)))
-            ys.append(y)
-    return np.asarray(xs, np.float32), np.asarray(ys, np.int64)
+def build_xy(cents, labels, rng, n_aug):
+    """cents: (n,21,3) centred hands. Returns features of the originals, then n_aug augmented copies."""
+    xs = [features_batch(cents)] + [features_batch(augment_batch(cents, rng)) for _ in range(n_aug)]
+    return np.concatenate(xs).astype(np.float32), np.tile(np.asarray(labels, np.int64), n_aug + 1)
 
 
 def train_mlp(x, y, n_out, epochs=40):
@@ -241,8 +287,8 @@ def train_mlp(x, y, n_out, epochs=40):
     for _ in range(epochs):
         model.train()
         perm = torch.randperm(len(xt), device=DEV)
-        for i in range(0, len(xt), 256):
-            b = perm[i : i + 256]
+        for i in range(0, len(xt), 512):
+            b = perm[i : i + 512]
             opt.zero_grad()
             lossf(model(xt[b]), yt[b]).backward()
             opt.step()
@@ -269,18 +315,19 @@ def ece(probs, y, bins=15):
     return float(total)
 
 
-def loso(canons, labels, signers, n_out, tag):
+def loso(cents, labels, signers, n_out, tag):
     rng = np.random.default_rng(SEED)
+    labels, signers = np.asarray(labels), np.asarray(signers)
     folds, all_y, all_p, all_lr = [], [], [], []
     for s in sorted(set(signers)):
-        tr = [i for i, g in enumerate(signers) if g != s]
-        te = [i for i, g in enumerate(signers) if g == s]
-        xtr, ytr = build_xy([canons[i] for i in tr], [labels[i] for i in tr], rng, n_aug=3)
-        xte, yte = build_xy([canons[i] for i in te], [labels[i] for i in te], rng, n_aug=0)
+        tr = np.where(signers != s)[0]
+        te = np.where(signers == s)[0]
+        xtr, ytr = build_xy(cents[tr], labels[tr], rng, n_aug=3)
+        xte, yte = build_xy(cents[te], labels[te], rng, n_aug=0)
         model, mu, sd = train_mlp(xtr, ytr, n_out)
         _, probs = predict(model, mu, sd, xte)
-        xtr0 = xtr[:: 4]  # un-augmented rows only for the linear baseline
-        lr = LogisticRegression(max_iter=3000).fit((xtr0 - mu) / sd, ytr[::4])
+        n0 = len(tr)  # un-augmented rows only for the linear baseline
+        lr = LogisticRegression(max_iter=3000).fit((xtr[:n0] - mu) / sd, ytr[:n0])
         lr_pred = lr.predict((xte - mu) / sd)
         pred = probs.argmax(1)
         folds.append({
@@ -415,10 +462,11 @@ def main():
     global DEV
     DEV = "cuda" if torch.cuda.is_available() else "cpu"
     log("torch device:", DEV, torch.cuda.get_device_name(0) if DEV == "cuda" else "")
-    canon = [canonical(r[2], r[3], r[4], r[0]) for _, r in kept]
+    cents = np.stack([centred(r[2], r[3], r[4], r[0], r[1]) for _, r in kept])
     metrics = {"extraction": {"bdsl47_total": total, "bdsl47_detected": len(kept),
                               "ku_total": ku_total, "ku_detected": len(ku_kept),
-                              "handedness": dict(Counter(r[0] for _, r in kept))},
+                              "handedness": dict(Counter(r[0] for _, r in kept)),
+                              "mirrored_after_policy": int(sum(effective_handed(r[0], r[1]) == "Left" for _, r in kept))},
                "versions": {"mediapipe": mp.__version__, "torch": torch.__version__, "python": sys.version.split()[0]},
                "device": DEV}
 
@@ -427,8 +475,8 @@ def main():
     demo = {}
     for subset, lo, n_out in (("letters", 0, 37), ("digits", N_DIGIT_OFFSET, 10)):
         idx = [i for i, (it, _) in enumerate(kept) if lo <= it[3] < lo + n_out]
-        c = [canon[i] for i in idx]
-        y = [kept[i][0][3] - lo for i in idx]
+        c = cents[idx]
+        y = np.array([kept[i][0][3] - lo for i in idx])
         g = [kept[i][0][2] for i in idx]
         log(f"{subset}: {len(idx)} samples, {len(set(g))} signers")
         metrics[subset] = loso(c, y, g, n_out, subset)
@@ -443,10 +491,10 @@ def main():
 
         # coach templates: per-class median canonical skeleton + joint-angle stats
         for k in range(n_out):
-            cs = np.stack([cc for cc, yv in zip(c, y) if yv == k])
-            ang = np.stack([angles(cc) for cc in cs])
+            cs = c[y == k]
+            ang = angles_batch(palm_frame(cs)[0])
             templates[f"sign{lo + k:02d}"] = {
-                "landmarks": np.round(np.median(cs, 0), 4).tolist(),
+                "landmarks": np.round(np.median(np.stack([display_canonical(cc) for cc in cs]), 0), 4).tolist(),
                 "angleMedian": np.round(np.median(ang, 0), 4).tolist(),
                 "angleStd": np.round(ang.std(0) + 0.02, 4).tolist(),
             }
@@ -456,7 +504,8 @@ def main():
                 it, r = kept[i]
                 if it[3] == lo + k and it[2] not in seen:
                     seen.add(it[2])
-                    picks.append({"lm": np.round(r[2], 5).tolist(), "w": r[3], "h": r[4], "handed": r[0]})
+                    picks.append({"lm": np.round(r[2], 5).tolist(), "w": r[3], "h": r[4],
+                                  "handed": r[0], "score": round(float(r[1]), 4)})
                 if len(picks) == 3:
                     break
             demo[f"sign{lo + k:02d}"] = picks
@@ -464,9 +513,9 @@ def main():
         # golden parity vectors for the TypeScript port
         for i in random.sample(idx, 12):
             it, r = kept[i]
-            f = features_from_canonical(canon[i]).astype(np.float32)
+            f = features_batch(cents[i][None])[0].astype(np.float32)
             logits, probs = predict(model, mu, sd, f[None, :])
-            golden.append({"model": name, "lm": r[2], "w": r[3], "h": r[4], "handed": r[0],
+            golden.append({"model": name, "lm": r[2], "w": r[3], "h": r[4], "handed": r[0], "score": float(r[1]),
                            "features": f.tolist(), "logits": logits[0].tolist()})
 
     (OUT / "templates.json").write_text(json.dumps(templates))
