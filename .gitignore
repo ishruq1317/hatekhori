@@ -1,0 +1,34 @@
+# --- Secrets: never commit (tokens live OUTSIDE this repo, in the parent folder) ---
+.env
+.env.*
+!.env.example
+*TOKEN*.txt
+*token*.txt
+kaggle.json
+access_token
+.kaggle/
+.huggingface/
+*.pem
+*.key
+
+# --- Dependencies / build output ---
+node_modules/
+dist/
+.vercel/
+coverage/
+playwright-report/
+test-results/
+public/mediapipe/
+
+# --- ML scratch (large raw data stays on Kaggle) ---
+ml/data/
+ml/output/
+*.npz
+__pycache__/
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json

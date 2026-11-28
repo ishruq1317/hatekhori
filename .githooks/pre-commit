@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks commits that contain anything token-shaped. Enabled with: git config core.hooksPath .githooks
+node scripts/check-secrets.mjs || exit 1
